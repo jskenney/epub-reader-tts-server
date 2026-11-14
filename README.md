@@ -134,7 +134,9 @@ Open `https://<your site>/tts-studio/`.
   test it on some text, and save it. Use 5-15 seconds of clean speech. Recording needs the studio to be
   opened over **HTTPS** (or on localhost); uploading works anywhere.
 - **From a long recording:** see below.
-- **Voices:** preview, rename, reorder (the order the reader lists them) and delete voices.
+- **Voices:** preview, rename, reorder (the order the reader lists them) and delete voices, and **Hear it
+  speak**: choose a voice and type any text to hear it read as the reader reads it (its own seed and
+  cfg_scale, one request per paragraph).
 
 Saved voices show up in the reader's voice list after reloading the reader page.
 

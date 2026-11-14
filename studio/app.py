@@ -206,6 +206,26 @@ def timing(audio_s: float, gen_s: float) -> str:
 
 # ---------- tab actions ----------
 
+def voice_args(voice: dict) -> dict:
+    """What the reader sends for a saved voice: its clip with the transcript, its instruction, or both."""
+    args = {}
+    if voice.get("ref_audio") and voice.get("ref_text"):
+        args = {"ref_audio": VOICES / voice["ref_audio"], "ref_text": voice["ref_text"]}
+    if voice.get("instruction"):
+        args["instruction"] = voice["instruction"]
+    if not args:
+        raise gr.Error(f"{voice.get('name') or voice['id']} has neither a clip with its transcript nor an instruction.")
+    return args
+
+
+def hear_voice(voice_id, text):
+    """The Voices tab's "Hear it speak": any text in a saved voice, read as the reader reads it (its own seed
+    and cfg_scale, one request per paragraph)."""
+    voice = find_voice(voice_id) if voice_id else None
+    if not voice:
+        raise gr.Error("Choose a voice first.")
+    return try_text(text, voice_id, "", voice.get("cfg_scale", 1.0), voice.get("seed", 42), True)
+
 def try_text(text, voice_id, description, cfg, seed, like_reader):
     text = (text or "").strip()
     if not text:
@@ -213,14 +233,7 @@ def try_text(text, voice_id, description, cfg, seed, like_reader):
     voice = find_voice(voice_id) if voice_id and voice_id != NO_VOICE else None
     if not voice and not (description or "").strip():
         raise gr.Error("Choose a saved voice, or describe a voice.")
-    args = {}
-    if voice:
-        if voice.get("ref_audio"):
-            args = {"ref_audio": VOICES / voice["ref_audio"], "ref_text": voice["ref_text"]}
-        else:
-            args = {"instruction": voice.get("instruction")}
-    else:
-        args = {"instruction": description.strip()}
+    args = voice_args(voice) if voice else {"instruction": description.strip()}
     pieces = reader_spans(text) if like_reader else [re.sub(r"\s+", " ", text)]
     pcm_all, rate, gen_total, lines = b"", 24000, 0.0, []
     for i, piece in enumerate(pieces, 1):
@@ -856,6 +869,11 @@ with gr.Blocks(title="Voice studio") as studio:
                 v_pick = gr.Dropdown(label="Voice", choices=voice_choices())
                 v_clip = gr.Audio(label="Reference clip", type="filepath", interactive=False)
                 v_ref = gr.Textbox(label="Transcript", interactive=False, lines=3)
+                gr.Markdown("**Hear it speak**: any text in this voice, read as the reader reads it.")
+                v_say = gr.Textbox(label="Text", value=TRY_TEXT, lines=5)
+                v_speak = gr.Button("Speak", variant="primary")
+                v_heard = gr.Audio(label="Result", type="filepath", interactive=False)
+                v_hinfo = gr.Markdown()
             with gr.Column():
                 v_name = gr.Textbox(label="Name in the reader")
                 v_rename = gr.Button("Rename")
@@ -867,6 +885,7 @@ with gr.Blocks(title="Voice studio") as studio:
                 v_msg = gr.Markdown()
                 v_reload = gr.Button("Reload list")
         v_pick.change(pick, v_pick, [v_clip, v_name, v_ref])
+        v_speak.click(hear_voice, [v_pick, v_say], [v_heard, v_hinfo])
         v_rename.click(rename, [v_pick, v_name], [v_msg, t_voice, v_pick, v_table])
         v_up.click(lambda v: move(v, -1), v_pick, [v_msg, t_voice, v_pick, v_table])
         v_down.click(lambda v: move(v, 1), v_pick, [v_msg, t_voice, v_pick, v_table])
