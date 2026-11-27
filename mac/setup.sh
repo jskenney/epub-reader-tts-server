@@ -6,7 +6,8 @@
 #   2. Creates the Python environments: mac/gust/.venv (Breeze on MLX), mac/.venv (the studio) and
 #      mac/.venv-asr (speech-to-text, on PyTorch with the Mac's GPU). The studio and speech-to-text
 #      can't share one: Gradio and transformers need different versions of huggingface-hub.
-#   3. Downloads Gust's real-time checkpoint (about 7 GB, once) into the Hugging Face cache.
+#   3. Downloads the model (about 7 GB, once) into the Hugging Face cache: Gust's real-time checkpoint, or
+#      the full-precision one if mac/settings.env has TTS_PRECISION=bf16 (README, "On a Mac").
 #
 # Needs: macOS 14 or later on Apple Silicon with 16 GB or more, and uv, ffmpeg and git
 # (brew install uv ffmpeg). Safe to run again: it only redoes what is missing or out of date.
@@ -56,14 +57,25 @@ echo "== Python environment for speech-to-text (mac/.venv-asr)"
 uv pip install -q --python .venv-asr/bin/python -r "$ROOT/asr/requirements.txt" torch==2.9.1 numpy
 
 echo "== Model"
-# The checkpoint and revision Gust's launcher expects (read from it, so they're named in one place).
-REPO=$(sed -n 's/^MIXED_REPO="\(.*\)"$/\1/p' gust/scripts/start_breeze_mac.sh)
-REVISION=$(sed -n 's/^MIXED_REVISION="\(.*\)"$/\1/p' gust/scripts/start_breeze_mac.sh)
+# The checkpoint and revision Gust's launcher expects for TTS_PRECISION (read from it, so they're named in
+# one place): its real-time checkpoint, or the full-precision bf16 conversion.
+if [ -f settings.env ]; then
+    set -a
+    . ./settings.env
+    set +a
+fi
+case "${TTS_PRECISION:-realtime}" in
+    realtime) KIND=MIXED; SIZE="about 7 GB" ;;
+    bf16) KIND=BF16; SIZE="about 7 GB" ;;
+    *) echo "TTS_PRECISION must be realtime or bf16 (got $TTS_PRECISION)." >&2; exit 1 ;;
+esac
+REPO=$(sed -n "s/^${KIND}_REPO=\"\(.*\)\"\$/\1/p" gust/scripts/start_breeze_mac.sh)
+REVISION=$(sed -n "s/^${KIND}_REVISION=\"\(.*\)\"\$/\1/p" gust/scripts/start_breeze_mac.sh)
 SNAPSHOT="${HF_HOME:-$HOME/.cache/huggingface}/hub/models--$(printf '%s' "$REPO" | sed 's|/|--|')/snapshots/$REVISION"
 if [ -f "$SNAPSHOT/model.safetensors.index.json" ]; then
     echo "$REPO is already downloaded."
 else
-    echo "Downloading $REPO (about 7 GB; research and non-commercial licence, as the Linux weights)…"
+    echo "Downloading $REPO ($SIZE; research and non-commercial licence, as the Linux weights)…"
     uvx --from huggingface_hub hf download "$REPO" --revision "$REVISION"
 fi
 

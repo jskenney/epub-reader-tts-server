@@ -101,6 +101,7 @@ line: the folder and speech-to-text settings below, plus
 |---|---|---|
 | `TTS_BIND` | `0.0.0.0` | The address Breeze and the studio listen on. `127.0.0.1` if the web server runs on the same Mac. |
 | `TTS_CORS` | `*` | The browser origins Breeze accepts requests from: `*` (any), or your reader's site, e.g. `https://books.example.com`. |
+| `TTS_PRECISION` | `realtime` | The Breeze weights. `realtime`: Gust's checkpoint, with the depth decoder in 8-bit. `bf16`: nothing quantized (mlx-community's conversion, about 7 GB more to download). Run `mac/setup.sh` again after changing it. On an M5 Ultra `bf16` ran at about 2.4x real time against 3.4x; Gust's own listening test found the two tied. |
 | `ASR_DEVICE` | `mps` | `cpu` if transcription fails on the GPU (much slower). |
 
 What's different from the Linux server:

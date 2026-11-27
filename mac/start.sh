@@ -11,6 +11,9 @@
 # Settings, from the environment or from mac/settings.env (lines such as TTS_BIND=127.0.0.1):
 #   TTS_BIND          the address Breeze and the studio listen on (default 0.0.0.0, every interface, as
 #                     with Docker; 127.0.0.1 when the web server runs on this Mac)
+#   TTS_PRECISION     realtime (default): Gust's real-time checkpoint, the depth decoder in 8-bit. bf16: the
+#                     full-precision weights, slower and more memory (Gust measured 15 GB against 9); run
+#                     mac/setup.sh again after changing it, to download them
 #   TTS_CORS          browser origins Breeze accepts requests from (default *, any; or a comma-separated
 #                     list such as https://books.example.com, your reader's site)
 #   TTS_VOICES_DIR, TTS_SOURCES_DIR, ASR_MODELS_DIR, STUDIO_ROOT_PATH, ASR_MODEL, ASR_IDLE_UNLOAD,
@@ -46,6 +49,12 @@ if [ -f logs/start.pid ]; then
 fi
 echo $$ >logs/start.pid
 
+case "${TTS_PRECISION:-realtime}" in
+    realtime) PRECISION="" ;;
+    bf16) PRECISION="--precision bf16" ;;
+    *) echo "TTS_PRECISION must be realtime or bf16 (got $TTS_PRECISION)." >&2; exit 1 ;;
+esac
+
 pids=""
 stop() {
     trap - INT TERM EXIT
@@ -58,7 +67,8 @@ trap stop EXIT
 
 # Breeze: Gust's own launcher (its real-time checkpoint and speed settings), on port 7860, without its
 # WebSocket API (the reader doesn't use it).
-(cd gust && exec scripts/start_breeze_mac.sh --host "$BIND" --port 7860 --ws-port disabled \
+# shellcheck disable=SC2086  # PRECISION is two words, or empty
+(cd gust && exec scripts/start_breeze_mac.sh $PRECISION --host "$BIND" --port 7860 --ws-port disabled \
     --cors="${TTS_CORS:-*}") >>logs/breeze.log 2>&1 &
 pids="$pids $!"
 
