@@ -3,8 +3,9 @@
 #
 #   1. Fetches Gust, Shoofio's MLX port of the Breeze TTS 2 server, at the commit below, into mac/gust,
 #      and applies gust.patch so it answers like the Linux server (README, "On a Mac").
-#   2. Creates the Python environments: mac/gust/.venv (Breeze on MLX) and mac/.venv (the studio and
-#      speech-to-text, on PyTorch with the Mac's GPU).
+#   2. Creates the Python environments: mac/gust/.venv (Breeze on MLX), mac/.venv (the studio) and
+#      mac/.venv-asr (speech-to-text, on PyTorch with the Mac's GPU). The studio and speech-to-text
+#      can't share one: Gradio and transformers need different versions of huggingface-hub.
 #   3. Downloads Gust's real-time checkpoint (about 7 GB, once) into the Hugging Face cache.
 #
 # Needs: macOS 14 or later on Apple Silicon with 16 GB or more, and uv, ffmpeg and git
@@ -46,10 +47,13 @@ echo "== Python environment for Breeze (mac/gust/.venv)"
     uv pip install -q -r requirements.txt --overrides requirements-mac-overrides.txt
 )
 
-echo "== Python environment for the studio and speech-to-text (mac/.venv)"
-[ -x .venv/bin/python ] || uv venv -q --python 3.12
-uv pip install -q --python .venv/bin/python -r "$ROOT/studio/requirements.txt" -r "$ROOT/asr/requirements.txt" \
-    torch==2.9.1 numpy
+echo "== Python environment for the studio (mac/.venv)"
+[ -x .venv/bin/python ] || uv venv -q --python 3.12 .venv
+uv pip install -q --python .venv/bin/python -r "$ROOT/studio/requirements.txt"
+
+echo "== Python environment for speech-to-text (mac/.venv-asr)"
+[ -x .venv-asr/bin/python ] || uv venv -q --python 3.12 .venv-asr
+uv pip install -q --python .venv-asr/bin/python -r "$ROOT/asr/requirements.txt" torch==2.9.1 numpy
 
 echo "== Model"
 # The checkpoint and revision Gust's launcher expects (read from it, so they're named in one place).

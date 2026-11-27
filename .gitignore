@@ -8,6 +8,7 @@ asr-models/
 # The Mac setup (mac/setup.sh): Gust's checkout, the Python environments, logs and local settings
 mac/gust/
 mac/.venv/
+mac/.venv-asr/
 mac/logs/
 mac/settings.env
 __pycache__/

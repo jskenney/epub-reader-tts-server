@@ -77,8 +77,8 @@ unchanged. Breeze runs on the GPU through Apple's MLX, using
 server (Apache-2.0), fetched at a pinned commit and patched (`mac/gust.patch`) to answer like the Linux
 server. Speech-to-text runs Whisper on the GPU through PyTorch (`mps`).
 
-**Not yet run on a Mac.** The patch passes Gust's own test suite (those that don't need the model), and the
-scripts were checked with stand-in tools on Linux, but nothing here has generated audio on a Mac yet.
+**Tested on one Mac** (an M5 Ultra): setup, start-up, a designed voice, cloning from a reference clip and
+speech-to-text all work there. The studio's pages haven't been clicked through on a Mac yet.
 
 Needs macOS 14 or later, Apple Silicon with at least 16 GB of memory (Gust uses about 9 GB, Whisper about
 2 GB while transcribing), and [Homebrew](https://brew.sh):
@@ -91,7 +91,8 @@ curl http://localhost:7860/health
 curl http://localhost:7861/health
 ```
 
-`mac/start.sh` runs in the foreground (Ctrl-C stops it) and logs to `mac/logs/`. To start it at login and
+`mac/start.sh` runs in the foreground and logs to `mac/logs/`. Ctrl-C stops it, and so does `mac/stop.sh`
+from another terminal (which also stops a server started by the login service). To start it at login and
 restart it if it stops, as Docker's `restart: unless-stopped` does, run `mac/install-service.sh` (and
 `mac/install-service.sh --uninstall` to remove it). Settings go in `mac/settings.env`, one `NAME=value` per
 line: the folder and speech-to-text settings below, plus
@@ -275,7 +276,7 @@ somewhere else. When running `studio/app.py` or `asr/server.py` outside Docker, 
 | File | What |
 |---|---|
 | `API.md` | Every HTTP endpoint: the fields each request takes, the responses, headers and errors |
-| `mac/` | Running natively on an Apple Silicon Mac (see [On a Mac](#on-a-mac-apple-silicon)): `setup.sh`, `start.sh`, `install-service.sh`, and `gust.patch`, the changes to Gust |
+| `mac/` | Running natively on an Apple Silicon Mac (see [On a Mac](#on-a-mac-apple-silicon)): `setup.sh`, `start.sh`, `stop.sh`, `install-service.sh`, and `gust.patch`, the changes to Gust |
 | `docker-compose.yml` | Builds Breeze TTS from upstream (pinned commit) for Blackwell GPUs and the voice studio |
 | `fast-reader.json` | Warmup profile sized for the reader's prompts (mounted over upstream's) |
 | `studio/` | The voice studio: `app.py` (Gradio 6.30), `Dockerfile`, `requirements.txt` |
